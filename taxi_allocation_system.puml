@@ -1,0 +1,64 @@
+@startuml
+title UML Diagram: Taxi Allocation System
+
+' Classes
+class Graph {
+    - adjList: unordered_map<int, vector<pair<int, int>>>
+    + loadFromCSV(filename: string): void
+    + addEdge(u: int, v: int, weight: int): void
+    + bfsNearest(start: int, targets: set<int>): pair<int, int>
+}
+
+class Taxi {
+    - id: int
+    - location: int
+    - available: bool
+    + getId(): int
+    + getLocation(): int
+    + isAvailable(): bool
+    + setLocation(loc: int): void
+    + setAvailable(avail: bool): void
+}
+
+class Passenger {
+    - id: int
+    - pickup: int
+    - dropoff: int
+    + getId(): int
+    + getPickup(): int
+    + getDropoff(): int
+}
+
+class Logger {
+    - mtx: mutex
+    + instance(): Logger&
+    + log(msg: string): void
+}
+
+class Dispatcher {
+    - graph: Graph&
+    - taxis: vector<Taxi>&
+    - mtx: mutex
+    + requestRide(p: Passenger): void
+    - findNearestTaxi(location: int): Taxi*
+}
+
+class ThreadPool {
+    - workers: vector<thread>
+    - tasks: queue<function<void()>>
+    - mtx: mutex
+    - cv: condition_variable
+    - stop: bool
+    + enqueue(task: function<void()>): void
+    + ~ThreadPool(): destructor
+}
+
+' Relationships
+Graph "1" -- "1" Dispatcher : uses >
+Taxi "1" -- "*" Dispatcher : manages >
+Passenger "1" -- "1" Dispatcher : requests >
+Logger <|-- Dispatcher
+Logger <|-- ThreadPool
+ThreadPool --> Dispatcher : runs tasks
+
+@enduml

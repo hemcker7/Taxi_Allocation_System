@@ -1,0 +1,279 @@
+@startuml
+title UML Class Diagram: Cab App System
+
+' Core Data Structures
+class Graph {
+    - adjList: unordered_map<int, vector<pair<int, int>>>
+    - vertices: set<int>
+    - edges: vector<tuple<int, int, int>>
+    + loadFromCSV(filename: string): bool
+    + addEdge(u: int, v: int, weight: int): void
+    + getVertices(): set<int>
+    + getNeighbors(vertex: int): vector<pair<int, int>>
+    + getEdgeWeight(u: int, v: int): int
+    + isValidVertex(vertex: int): bool
+    + getTotalVertices(): int
+    + getTotalEdges(): int
+}
+
+class Location {
+    - id: int
+    - name: string
+    - latitude: double
+    - longitude: double
+    + Location(id: int, name: string, lat: double, lon: double)
+    + getId(): int
+    + getName(): string
+    + getLatitude(): double
+    + getLongitude(): double
+    + setLocation(lat: double, lon: double): void
+    + calculateDistance(other: Location): double
+}
+
+' User Management
+class User {
+    - id: int
+    - name: string
+    - phone: string
+    - email: string
+    - rating: double
+    - totalRides: int
+    + User(id: int, name: string, phone: string, email: string)
+    + getId(): int
+    + getName(): string
+    + getPhone(): string
+    + getEmail(): string
+    + getRating(): double
+    + getTotalRides(): int
+    + updateRating(newRating: double): void
+    + incrementRides(): void
+}
+
+class Driver : User {
+    - vehicleId: string
+    - vehicleType: string
+    - licenseNumber: string
+    - isAvailable: bool
+    - currentLocation: int
+    - earnings: double
+    + Driver(id: int, name: string, phone: string, vehicleId: string, license: string)
+    + getVehicleId(): string
+    + getVehicleType(): string
+    + getLicenseNumber(): string
+    + isAvailable(): bool
+    + getCurrentLocation(): int
+    + getEarnings(): double
+    + setAvailability(available: bool): void
+    + setCurrentLocation(location: int): void
+    + addEarnings(amount: double): void
+    + acceptRide(): bool
+    + completeRide(): void
+}
+
+class Passenger : User {
+    - paymentMethod: string
+    - preferredVehicleType: string
+    + Passenger(id: int, name: string, phone: string, email: string)
+    + getPaymentMethod(): string
+    + getPreferredVehicleType(): string
+    + setPaymentMethod(method: string): void
+    + setPreferredVehicleType(type: string): void
+    + requestRide(pickup: int, dropoff: int, vehicleType: string): RideRequest
+}
+
+' Ride Management
+class RideRequest {
+    - id: int
+    - passengerId: int
+    - pickupLocation: int
+    - dropoffLocation: int
+    - vehicleType: string
+    - status: RideStatus
+    - requestTime: chrono::system_clock::time_point
+    - estimatedFare: double
+    - estimatedDistance: int
+    + RideRequest(id: int, passengerId: int, pickup: int, dropoff: int, vehicleType: string)
+    + getId(): int
+    + getPassengerId(): int
+    + getPickupLocation(): int
+    + getDropoffLocation(): int
+    + getVehicleType(): string
+    + getStatus(): RideStatus
+    + getRequestTime(): chrono::system_clock::time_point
+    + getEstimatedFare(): double
+    + getEstimatedDistance(): int
+    + setStatus(status: RideStatus): void
+    + setEstimatedFare(fare: double): void
+    + setEstimatedDistance(distance: int): void
+}
+
+enum RideStatus {
+    PENDING
+    ACCEPTED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+}
+
+class Ride {
+    - id: int
+    - rideRequest: RideRequest
+    - driverId: int
+    - startTime: chrono::system_clock::time_point
+    - endTime: chrono::system_clock::time_point
+    - actualFare: double
+    - actualDistance: int
+    - route: vector<int>
+    + Ride(id: int, rideRequest: RideRequest, driverId: int)
+    + getId(): int
+    + getRideRequest(): RideRequest
+    + getDriverId(): int
+    + getStartTime(): chrono::system_clock::time_point
+    + getEndTime(): chrono::system_clock::time_point
+    + getActualFare(): double
+    + getActualDistance(): int
+    + getRoute(): vector<int>
+    + startRide(): void
+    + endRide(fare: double, distance: int, route: vector<int>): void
+    + calculateFare(): double
+}
+
+' Routing and Navigation
+class Router {
+    - graph: Graph&
+    + Router(graph: Graph&)
+    + findShortestPath(start: int, end: int): vector<int>
+    + findNearestDriver(pickup: int, drivers: vector<Driver>): Driver*
+    + calculateDistance(path: vector<int>): int
+    + calculateEstimatedTime(distance: int): int
+    + findAlternativeRoutes(start: int, end: int, count: int): vector<vector<int>>
+}
+
+class PricingEngine {
+    - baseFare: double
+    - perKmRate: double
+    - waitingCharge: double
+    - surgeMultiplier: double
+    + PricingEngine(baseFare: double, perKmRate: double)
+    + calculateFare(distance: int, time: int, surge: double): double
+    + calculateSurgeMultiplier(location: int, time: chrono::system_clock::time_point): double
+    + getBaseFare(): double
+    + getPerKmRate(): double
+    + setBaseFare(fare: double): void
+    + setPerKmRate(rate: double): void
+}
+
+' System Management
+class CabAppSystem {
+    - graph: Graph
+    - router: Router
+    - pricingEngine: PricingEngine
+    - drivers: vector<Driver>
+    - passengers: vector<Passenger>
+    - activeRides: vector<Ride>
+    - rideRequests: queue<RideRequest>
+    - logger: Logger
+    - threadPool: ThreadPool
+    - mtx: mutex
+    + CabAppSystem()
+    + initializeSystem(csvFile: string): bool
+    + registerDriver(driver: Driver): bool
+    + registerPassenger(passenger: Passenger): bool
+    + requestRide(passengerId: int, pickup: int, dropoff: int, vehicleType: string): int
+    + acceptRide(rideRequestId: int, driverId: int): bool
+    + startRide(rideId: int): bool
+    + endRide(rideId: int, actualDistance: int): bool
+    + cancelRide(rideRequestId: int): bool
+    + getDriverLocation(driverId: int): int
+    + updateDriverLocation(driverId: int, location: int): void
+    + getActiveRides(): vector<Ride>
+    + getDriverEarnings(driverId: int): double
+    + getSystemStats(): SystemStats
+}
+
+class Logger {
+    - mtx: mutex
+    - logFile: string
+    - logLevel: LogLevel
+    + instance(): Logger&
+    + log(level: LogLevel, message: string): void
+    + setLogFile(filename: string): void
+    + setLogLevel(level: LogLevel): void
+}
+
+enum LogLevel {
+    DEBUG
+    INFO
+    WARNING
+    ERROR
+}
+
+class ThreadPool {
+    - workers: vector<thread>
+    - tasks: queue<function<void()>>
+    - mtx: mutex
+    - cv: condition_variable
+    - stop: bool
+    - maxThreads: int
+    + ThreadPool(maxThreads: int)
+    + enqueue(task: function<void()>): void
+    + stop(): void
+    + ~ThreadPool(): destructor
+}
+
+class SystemStats {
+    - totalRides: int
+    - totalRevenue: double
+    - activeDrivers: int
+    - averageRating: double
+    - peakHours: vector<int>
+    + SystemStats()
+    + getTotalRides(): int
+    + getTotalRevenue(): double
+    + getActiveDrivers(): int
+    + getAverageRating(): double
+    + getPeakHours(): vector<int>
+    + updateStats(): void
+}
+
+' CLI Interface
+class CLIInterface {
+    - system: CabAppSystem&
+    - isRunning: bool
+    + CLIInterface(system: CabAppSystem&)
+    + start(): void
+    + stop(): void
+    + displayMenu(): void
+    + handleUserInput(): void
+    + registerUser(): void
+    + loginUser(): void
+    + requestRide(): void
+    + viewRideHistory(): void
+    + viewSystemStats(): void
+    + displayHelp(): void
+}
+
+' Relationships
+CabAppSystem "1" -- "1" Graph : contains >
+CabAppSystem "1" -- "1" Router : uses >
+CabAppSystem "1" -- "1" PricingEngine : uses >
+CabAppSystem "1" -- "1" Logger : uses >
+CabAppSystem "1" -- "1" ThreadPool : uses >
+CabAppSystem "1" -- "*" Driver : manages >
+CabAppSystem "1" -- "*" Passenger : manages >
+CabAppSystem "1" -- "*" Ride : tracks >
+CabAppSystem "1" -- "*" RideRequest : processes >
+
+Router "1" -- "1" Graph : uses >
+Router "1" -- "*" Location : navigates >
+
+Ride "1" -- "1" RideRequest : based on >
+Ride "1" -- "1" Driver : assigned to >
+RideRequest "1" -- "1" Passenger : requested by >
+
+CLIInterface "1" -- "1" CabAppSystem : interfaces with >
+
+Driver --|> User : inherits >
+Passenger --|> User : inherits >
+
+@enduml 
